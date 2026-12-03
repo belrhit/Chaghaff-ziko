@@ -1,206 +1,199 @@
 import React, { useState } from 'react';
-import { ZoomIn } from 'lucide-react';
-
-// 1. On importe la nouvelle image depuis src/assets/images
-import tshirtBlack2 from '../assets/images/tshirt-black-2.jpg';
-
-const SINGLE_PRODUCT = {
-  title: 'T-Shirt Oversize "Chaghaf"',
-  price: 170,
-  shipping: 35,
-  sizes: ['M', 'L'],
-  specs: [
-    '- Oversize Cropped',
-    '- Le Tissu: Jerseyfix 100% Coton',
-    '- 240 GSM',
-    "- L'Impression: Sérigraphie",
-  ],
-  images: [
-    {
-      src: '/images/tshirt-black.jpg',
-      alt: 'T-Shirt Oversize Chaghaf Noir - Face',
-    },
-    {
-      // 2. On utilise la variable importée ici
-      src: tshirtBlack2,
-      alt: 'T-Shirt Oversize Chaghaf Noir - Dos/Détail',
-    },
-  ],
-};
+import { Product } from '../types';
+import { isPreOnDemandSize } from '../data/productData';
 
 interface ProductSectionProps {
-  selectedSize?: string;
-  onSelectSize?: (size: string) => void;
-  onGoToOrder?: () => void;
+  product: Product;
+  selectedSize: string;
+  onSelectSize: (size: string) => void;
+  onGoToOrder: () => void;
 }
 
 export const ProductSection: React.FC<ProductSectionProps> = ({
-  selectedSize: externalSelectedSize,
+  product,
+  selectedSize,
   onSelectSize,
   onGoToOrder,
 }) => {
-  const [internalSize, setInternalSize] = useState<string>(SINGLE_PRODUCT.sizes[0]);
-  const activeSize = externalSelectedSize ?? internalSize;
+  const [activeImgIndex, setActiveImgIndex] = useState(0);
+  const selectedIsPreOnDemand = isPreOnDemandSize(selectedSize);
+  const visibleSizes = product.sizes.filter((size) => size !== 'XXL');
 
-  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
-  const [isHoverZoom, setIsHoverZoom] = useState<boolean>(false);
-  const [zoomCoords, setZoomCoords] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
+  const specs = [
+    'Hoodie — Broderie',
+    'Tissu: 330 GSM Heavyweight',
+    'XL: Pre on Demand (montant supplémentaire à prévoir)',
+  ];
 
-  const handleSizeChange = (size: string) => {
-    setInternalSize(size);
-    onSelectSize?.(size);
+  const prevImage = () => {
+    setActiveImgIndex((prev) => (prev === 0 ? product.images.length - 1 : prev - 1));
   };
 
-  const handleOrderClick = () => {
-    if (onGoToOrder) {
-      onGoToOrder();
-    } else {
-      document.getElementById('order-section')?.scrollIntoView({ behavior: 'smooth' });
-    }
+  const nextImage = () => {
+    setActiveImgIndex((prev) => (prev === product.images.length - 1 ? 0 : prev + 1));
   };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setZoomCoords({ x, y });
-  };
-
-  const activeImage = SINGLE_PRODUCT.images[activeImageIndex];
 
   return (
     <section
       id="product-section"
-      className="w-full min-h-screen py-24 px-4 sm:px-6 bg-[#000000] text-[#FFFFFF] flex flex-col justify-center items-center"
+      className="w-full bg-[#000000] text-[#FFFFFF] py-16 px-4 md:px-8 max-w-6xl mx-auto select-none"
     >
-      <div className="w-full max-w-xl mx-auto flex flex-col items-center">
-
-        {/* Conteneur Image Principale */}
-        <div
-          id="product-image-container"
-          className="relative w-full aspect-[4/5] bg-[#0c0c0e] rounded-3xl overflow-hidden border border-[#27272a] shadow-2xl select-none group cursor-crosshair"
-          onMouseMove={handleMouseMove}
-          onMouseEnter={() => setIsHoverZoom(true)}
-          onMouseLeave={() => setIsHoverZoom(false)}
-        >
-          <img
-            src={activeImage.src}
-            alt={activeImage.alt}
-            className={`w-full h-full object-cover transition-opacity duration-200 ${isHoverZoom ? 'opacity-0' : 'opacity-100'
-              }`}
-          />
-
-          {/* Effet Zoom au survol */}
-          {isHoverZoom && (
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                backgroundImage: `url(${activeImage.src})`,
-                backgroundPosition: `${zoomCoords.x}% ${zoomCoords.y}%`,
-                backgroundSize: '220%',
-                backgroundRepeat: 'no-repeat',
-              }}
-            />
-          )}
-
-          {/* Badge indicateur de zoom */}
-          {!isHoverZoom && (
-            <div className="absolute top-4 right-4 z-20 px-2.5 py-1 rounded-md bg-[#000000]/70 border border-white/20 text-[10px] font-mono uppercase tracking-widest text-[#EDF2F4] pointer-events-none flex items-center gap-1.5">
-              <ZoomIn className="w-3 h-3 text-white" />
-              <span>Survoler pour zoomer</span>
-            </div>
-          )}
-        </div>
-
-        {/* Miniatures (Thumbnails) */}
-        <div className="flex w-full gap-3 mt-4">
-          {SINGLE_PRODUCT.images.map((image, index) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-12 items-start">
+        {/* LEFT COLUMN: Gallery */}
+        <div className="flex flex-col gap-4">
+          <div className="relative aspect-square w-full bg-[#121212] flex items-center justify-center overflow-hidden border border-[#27272a]">
             <button
-              key={index}
-              onClick={() => setActiveImageIndex(index)}
-              className={`relative aspect-[4/5] w-20 sm:w-24 rounded-xl overflow-hidden border-2 transition-all duration-200 ${activeImageIndex === index
-                ? 'border-[#FFFFFF] opacity-100 shadow-[0_0_15px_rgba(255,255,255,0.1)]'
-                : 'border-transparent opacity-40 hover:opacity-100 cursor-pointer'
-                }`}
+              type="button"
+              onClick={prevImage}
+              className="absolute left-3 z-10 w-9 h-9 flex items-center justify-center bg-black/60 hover:bg-black text-white border border-white/15 cursor-pointer transition-colors"
+              aria-label="Previous image"
             >
-              <img
-                src={image.src}
-                alt={`Miniature ${index + 1}`}
-                className="w-full h-full object-cover bg-[#0c0c0e]"
-              />
+              ←
             </button>
-          ))}
-        </div>
 
-        {/* Détails du produit */}
-        <div className="w-full mt-6 pt-6 border-t border-[#27272a] space-y-6">
-          <div className="text-left space-y-2">
-            <h3 className="font-heading text-2xl font-black uppercase text-white tracking-wider">
-              {SINGLE_PRODUCT.title}
-            </h3>
-            <div className="font-mono text-sm sm:text-base text-[#EDF2F4] space-y-1.5">
-              {SINGLE_PRODUCT.specs.map((spec, i) => (
-                <p key={i}>{spec}</p>
-              ))}
-            </div>
+            <img
+              src={product.images[activeImgIndex].src}
+              alt={product.images[activeImgIndex].alt}
+              className="object-contain w-full h-full p-4 transition-transform duration-300 hover:scale-105"
+            />
+
+            <button
+              type="button"
+              onClick={nextImage}
+              className="absolute right-3 z-10 w-9 h-9 flex items-center justify-center bg-black/60 hover:bg-black text-white border border-white/15 cursor-pointer transition-colors"
+              aria-label="Next image"
+            >
+              →
+            </button>
           </div>
 
-          {/* Choix des tailles */}
-          <div className="text-left">
-            <label className="block text-xs font-subheading font-bold uppercase tracking-[0.2em] text-[#EDF2F4] mb-2.5">
-              Tailles disponibles :
-            </label>
-            <div className="grid grid-cols-2 gap-4">
-              {SINGLE_PRODUCT.sizes.map((size) => {
-                const isSelected = activeSize === size;
+          {/* Thumbnails */}
+          <div className="flex gap-2.5 justify-center">
+            {product.images.map((img, index) => (
+              <button
+                key={img.id}
+                type="button"
+                onClick={() => setActiveImgIndex(index)}
+                className={`w-20 h-20 bg-[#121212] border transition-all cursor-pointer overflow-hidden ${
+                  activeImgIndex === index
+                    ? 'border-white'
+                    : 'border-[#27272a] hover:border-white/50'
+                }`}
+              >
+                <img
+                  src={img.src}
+                  alt={img.alt}
+                  className="object-cover w-full h-full"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Product details */}
+        <div className="flex flex-col gap-5 text-left">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-wide uppercase">
+              {product.title}
+            </h1>
+            <p className="text-[#a1a1aa] text-xs sm:text-sm mt-1 uppercase tracking-widest">
+              HOODIE BRODERIE — 330 GSM
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-baseline gap-3">
+            <span className="text-2xl font-bold">
+              300 {product.currency}
+            </span>
+            <span className="text-xs text-[#a1a1aa]">
+              +{product.shippingCost} {product.currency} {product.shippingLabel}
+            </span>
+          </div>
+
+          <p className="text-sm text-[#d4d4d8] leading-relaxed">
+            {product.description}
+          </p>
+
+          {/* Sizes selector: M, L, XL */}
+          <div className="border-t border-[#1f1f23] pt-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#a1a1aa]">
+                Size: <strong className="text-white">{selectedSize}</strong>
+              </span>
+              <span className="text-[11px] uppercase tracking-wider text-[#e4e4e7] border border-[#27272a] px-2.5 py-0.5">
+                XL: Pre on Demand
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {visibleSizes.map((size) => {
+                const preOrder = isPreOnDemandSize(size);
+                const active = selectedSize === size;
+
                 return (
                   <button
                     key={size}
-                    id={`size-btn-${size}`}
                     type="button"
-                    onClick={() => handleSizeChange(size)}
-                    className={`py-4 px-4 rounded-xl border-2 font-heading text-xl font-black tracking-widest uppercase transition-all duration-200 cursor-pointer ${isSelected
-                      ? 'bg-[#FFFFFF] text-[#000000] border-[#FFFFFF] shadow-[0_4px_20px_rgba(255,255,255,0.25)] scale-[1.02]'
-                      : 'bg-[#141417] text-[#FFFFFF] border-[#27272a] hover:border-[#EDF2F4]'
-                      }`}
+                    onClick={() => onSelectSize(size)}
+                    className={`relative py-3 px-2 border transition-all cursor-pointer flex flex-col items-center justify-center ${
+                      active
+                        ? 'bg-white text-black border-white'
+                        : 'bg-[#09090b] text-white border-[#27272a] hover:border-white'
+                    }`}
                   >
-                    Taille {size}
+                    {preOrder && (
+                      <span
+                        className={`text-[8px] uppercase font-bold tracking-wider px-1.5 py-0.5 mb-1 ${
+                          active
+                            ? 'bg-black text-white'
+                            : 'bg-white/10 text-[#e4e4e7]'
+                        }`}
+                      >
+                        Pre on Demand
+                      </span>
+                    )}
+                    <span className="text-sm font-bold">{size}</span>
                   </button>
                 );
               })}
             </div>
+
+            {selectedIsPreOnDemand && (
+              <div className="bg-[#111113] border-l-2 border-white p-3 text-xs text-[#e4e4e7]">
+                Taille <strong>{selectedSize}</strong>: <strong>Pre on Demand</strong> — un montant supplémentaire est appliqué sur cette taille.
+              </div>
+            )}
           </div>
 
-          {/* Prix et livraison */}
-          <div className="p-5 rounded-2xl bg-[#0c0c0e] border border-[#27272a] flex items-center justify-between text-left">
-            <div>
-              <span className="text-xs font-mono text-[#EDF2F4]/70 uppercase tracking-wider block">
-                Prix
-              </span>
-              <span className="font-heading text-3xl font-black text-[#FFFFFF]">
-                {SINGLE_PRODUCT.price} <span className="text-base font-mono">MAD</span>
-              </span>
-            </div>
-
-            <div className="text-right border-l border-[#27272a] pl-5">
-              <span className="text-xs font-mono text-[#EDF2F4]/70 uppercase tracking-wider block">
-                Livraison
-              </span>
-              <span className="font-heading text-xl font-bold text-[#FFFFFF]">
-                +{SINGLE_PRODUCT.shipping} <span className="text-sm font-mono">MAD</span>
-              </span>
-            </div>
+          {/* CTA Buttons */}
+          <div className="border-t border-[#1f1f23] pt-5 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={onGoToOrder}
+              className="w-full bg-white text-black font-extrabold uppercase py-4 text-xs sm:text-sm tracking-widest hover:bg-[#e4e4e7] cursor-pointer transition-colors"
+            >
+              Acheter maintenant
+            </button>
+            <button
+              type="button"
+              onClick={onGoToOrder}
+              className="w-full bg-transparent border border-[#27272a] hover:border-white font-extrabold uppercase py-4 text-xs sm:text-sm tracking-widest cursor-pointer transition-all"
+            >
+              Ajouter au panier
+            </button>
           </div>
 
-          {/* Bouton de commande */}
-          <button
-            id="product-to-order-btn"
-            type="button"
-            onClick={handleOrderClick}
-            className="w-full py-4 px-6 rounded-xl bg-[#FFFFFF] text-[#000000] hover:bg-[#EDF2F4] font-heading text-base font-black uppercase tracking-wider transition-all duration-200 shadow-md cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
-          >
-            Commander en Taille {activeSize} →
-          </button>
+          {/* Specs */}
+          <div className="border-t border-[#1f1f23] pt-5">
+            <h2 className="text-xs uppercase font-extrabold tracking-widest text-[#a1a1aa] mb-3">
+              Détails &amp; Specs
+            </h2>
+            <ul className="text-xs text-[#d4d4d8] space-y-1.5 list-disc list-inside">
+              {specs.map((spec, index) => (
+                <li key={index}>{spec}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>

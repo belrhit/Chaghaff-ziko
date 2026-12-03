@@ -8,52 +8,112 @@ import { Footer } from './components/Footer';
 import { HelpModal } from './components/HelpModal';
 import { CHAGHAF_PRODUCT } from './data/productData';
 
+type AppView = 'landing' | 'store' | 'checkout';
+
 export default function App() {
-  const [selectedSize, setSelectedSize] = useState<string>('M'); // Sizes: M - L
+  const [view, setView] = useState<AppView>('landing');
+  const [selectedSize, setSelectedSize] = useState<string>('M');
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+  const openLanding = () => {
+    setView('landing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openStore = (sectionId?: string) => {
+    setView('store');
+    setTimeout(() => {
+      if (sectionId) {
+        const element = document.getElementById(sectionId);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 50);
+  };
+
+  const openCheckout = () => {
+    setView('checkout');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavigate = (sectionId: string) => {
+    if (sectionId === 'hero-section' || sectionId === 'landing-section') {
+      openLanding();
+      return;
+    }
+    if (sectionId === 'checkout-section') {
+      openCheckout();
+      return;
+    }
+    openStore(sectionId);
+  };
+
+  // PAGE 1: Simple landing view with only the centered logo
+  if (view === 'landing') {
+    return (
+      <div className="min-h-screen bg-[#000000] text-[#FFFFFF] flex flex-col selection:bg-[#FFFFFF] selection:text-[#000000]">
+        <main className="flex-1 flex flex-col">
+          <HeroSection onScrollDown={() => openStore()} />
+        </main>
+      </div>
+    );
+  }
+
+  // PAGE 3: Dedicated Checkout / Order Form Page
+  if (view === 'checkout') {
+    return (
+      <div className="min-h-screen bg-[#000000] text-[#FFFFFF] flex flex-col selection:bg-[#FFFFFF] selection:text-[#000000]">
+        <Header
+          onNavigate={handleNavigate}
+          onOpenHelp={() => setIsHelpOpen(true)}
+        />
+        <AnnouncementBar />
+
+        <main className="flex-1 flex flex-col pt-20">
+          <div className="max-w-4xl w-full mx-auto px-4 md:px-8 pt-4">
+            <button
+              type="button"
+              onClick={() => openStore('product-section')}
+              className="text-xs uppercase tracking-widest text-[#a1a1aa] hover:text-white transition-colors cursor-pointer"
+            >
+              ← Retour au produit
+            </button>
+          </div>
+
+          <CheckoutSection
+            product={CHAGHAF_PRODUCT}
+            selectedSize={selectedSize}
+          />
+        </main>
+
+        <Footer onOpenHelp={() => setIsHelpOpen(true)} />
+        <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      </div>
+    );
+  }
+
+  // PAGE 2: Store view with product section
   return (
     <div className="min-h-screen bg-[#000000] text-[#FFFFFF] flex flex-col selection:bg-[#FFFFFF] selection:text-[#000000]">
-      {/* Fixed Navbar at top with Home, Product, Aide */}
       <Header
-        onNavigate={scrollToSection}
+        onNavigate={handleNavigate}
         onOpenHelp={() => setIsHelpOpen(true)}
       />
-
-      {/* Animated Scrolling Announcement Bar (Marquee) just below fixed navigation bar */}
       <AnnouncementBar />
 
-      {/* Main Flow: 3 Sections */}
-      <main className="flex-1 flex flex-col">
-        {/* Section 1: Landing / Hero Section (Extremely Minimal, 100vh, centered logo with <!-- PUT YOUR LOGO IMAGE URL HERE -->) */}
-        <HeroSection onScrollDown={() => scrollToSection('product-section')} />
-
-        {/* Section 2: Product Section (Slider Focus, Slide 1 main only, Slide 2 & 3 hover zoom, dashes specs, M-L buttons, 180 + 35 MAD) */}
+      <main className="flex-1 flex flex-col pt-16">
         <ProductSection
           product={CHAGHAF_PRODUCT}
           selectedSize={selectedSize}
           onSelectSize={setSelectedSize}
-          onGoToOrder={() => scrollToSection('checkout-section')}
-        />
-
-        {/* Section 3: Checkout / Order Form (Linked to Email mailto:your-email@example.com, Prix 180 + 35 = 215 MAD) */}
-        <CheckoutSection
-          product={CHAGHAF_PRODUCT}
-          selectedSize={selectedSize}
+          onGoToOrder={openCheckout}
         />
       </main>
 
-      {/* Minimal Streetwear Footer */}
       <Footer onOpenHelp={() => setIsHelpOpen(true)} />
-
-      {/* Aide Modal */}
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </div>
   );
