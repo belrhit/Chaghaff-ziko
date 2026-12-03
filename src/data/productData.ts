@@ -1,7 +1,7 @@
 import { Product } from '../types';
-import chaghafImg1 from '../assets/images/chaghaf.1.jpg';
-import chaghafImg2 from '../assets/images/chaghaf.2.jpg';
-import chaghafImg3 from '../assets/images/chaghaf.3.jpg';
+import innerPeacePortrait from '../assets/images/inner-peace-portrait.webp';
+import innerPeaceDuo from '../assets/images/inner-peace-duo.webp';
+import innerPeaceLowAngle from '../assets/images/inner-peace-low-angle.webp';
 
 export const PRE_ON_DEMAND_SIZES: Array<'M' | 'L' | 'XL'> = ['XL'];
 
@@ -27,20 +27,20 @@ export const CHAGHAF_PRODUCT: Product = {
   images: [
     {
       id: 'img-1',
-      src: chaghafImg1,
-      alt: 'CHAGHAF INNER PEACE Hoodie - Front',
+      src: innerPeacePortrait,
+      alt: 'Portrait devant un mur en pierre avec le hoodie INNER PEACE',
       label: '01',
     },
     {
       id: 'img-2',
-      src: chaghafImg2,
-      alt: 'CHAGHAF INNER PEACE Hoodie - Back',
+      src: innerPeaceDuo,
+      alt: 'Deux personnes portent le hoodie INNER PEACE brodé',
       label: '02',
     },
     {
       id: 'img-3',
-      src: chaghafImg3,
-      alt: 'CHAGHAF INNER PEACE Hoodie - Detail',
+      src: innerPeaceLowAngle,
+      alt: 'Portrait en contre-plongée avec le hoodie INNER PEACE brodé',
       label: '03',
     },
   ],
