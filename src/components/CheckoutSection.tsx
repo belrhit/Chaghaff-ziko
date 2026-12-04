@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Product } from '../types';
 import { isPreOnDemandSize } from '../data/productData';
 import { CheckCircle, User, Phone, MapPin, AlertCircle } from 'lucide-react';
@@ -27,6 +27,9 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [isSending, setIsSending] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     setFormData((prev) => ({ ...prev, selectedSize: selectedSize || 'M' }));
@@ -104,8 +107,10 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sendingRef.current) return;
+    setSubmissionError('');
 
     const nameError = validateFullName(formData.fullName);
     const phoneError = validatePhone(formData.phone);
@@ -123,32 +128,55 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
 
     const cleanName = formData.fullName.trim().replace(/\s+/g, ' ');
     const cleanPhone = formData.phone.replace(/[\s\-().+]/g, '');
-    const preOnDemandLine = preOnDemand
-      ? ' (Pre on Demand — montant supplémentaire applicable)\n'
-      : '\n';
+    if (!formData.city.trim() || !formData.address.trim()) {
+      setSubmissionError('Veuillez renseigner votre ville et votre adresse complète.');
+      return;
+    }
 
-    const subject = encodeURIComponent(
-      `Nouvelle Commande CHAGHAF - ${product.title} (${activeSize}) - ${cleanName}`
-    );
-    const body = encodeURIComponent(
-      `DÉTAILS DE LA COMMANDE CHAGHAF:\n\n` +
-        `• Produit: ${product.title}\n` +
-        `• Taille Choisie: ${activeSize}${preOnDemandLine}` +
-        `• Nom Complet: ${cleanName}\n` +
-        `• Numéro de Téléphone: ${cleanPhone}\n` +
-        `• Ville: ${formData.city.trim()}\n` +
-        `• Adresse Complète: ${formData.address.trim()}\n\n` +
-        `RÉSUMÉ DU TARIF:\n` +
-        `• Prix Produit: ${unitPrice} ${product.currency}\n` +
-        `• Frais de Livraison: ${product.shippingCost} ${product.currency}\n` +
-        `• TOTAL À PAYER À LA LIVRAISON: ${totalAmount} ${product.currency}${
-          preOnDemand ? ' (+ supplément taille XL)' : ''
-        }\n\n` +
-        `Date: ${new Date().toLocaleDateString('fr-FR')}`
-    );
+    sendingRef.current = true;
+    setIsSending(true);
 
-    window.location.href = `mailto:chaghafforlife@gmail.com?subject=${subject}&body=${body}`;
-    setIsSubmitted(true);
+    try {
+      const response = await fetch(
+        'https://formsubmit.co/ajax/Chaghafforlife@gmail.com',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            _subject: `Nouvelle commande CHAGHAF - ${product.title} (${activeSize}) - ${cleanName}`,
+            _template: 'table',
+            'Produit': product.title,
+            'Taille': activeSize,
+            'Pre on Demand': preOnDemand ? 'Oui - supplément XL à confirmer' : 'Non',
+            'Nom complet': cleanName,
+            'Téléphone': cleanPhone,
+            'Ville': formData.city.trim(),
+            'Adresse complète': formData.address.trim(),
+            'Prix produit': `${unitPrice} ${product.currency}`,
+            'Frais de livraison': `${product.shippingCost} ${product.currency}`,
+            'Total à payer à la livraison': `${totalAmount} ${product.currency}${preOnDemand ? ' + supplément XL à confirmer' : ''}`,
+            'Date': new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca' }),
+          }),
+        }
+      );
+
+      const result = await response.json();
+      if (!response.ok || (result?.success !== true && result?.success !== 'true')) {
+        throw new Error('Envoi non confirmé');
+      }
+
+      setIsSubmitted(true);
+    } catch {
+      setSubmissionError(
+        "L’envoi de votre commande n’a pas pu être confirmé. Veuillez vérifier votre connexion ou contacter notre équipe avant de réessayer."
+      );
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
+    }
   };
 
   if (isSubmitted) {
@@ -210,10 +238,21 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsSubmitted(false)}
+            onClick={() => {
+              setFormData({
+                fullName: '',
+                phone: '',
+                city: '',
+                address: '',
+                selectedSize: selectedSize || 'M',
+              });
+              setErrors({});
+              setSubmissionError('');
+              setIsSubmitted(false);
+            }}
             className="text-xs uppercase tracking-widest text-[#a1a1aa] hover:text-white transition-colors cursor-pointer pt-1"
           >
-            Modifier les informations
+            Passer une nouvelle commande
           </button>
 
           <p
@@ -285,6 +324,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
           id="checkout-order-form"
           onSubmit={handleSubmit}
           noValidate
+          aria-busy={isSending}
           className="w-full space-y-4"
         >
           {/* Nom Complet */}
@@ -301,6 +341,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 id="checkout-input-fullname"
                 type="text"
                 name="fullName"
+                disabled={isSending}
                 required
                 value={formData.fullName}
                 onChange={handleChange}
@@ -334,6 +375,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 id="checkout-input-phone"
                 type="tel"
                 name="phone"
+                disabled={isSending}
                 required
                 value={formData.phone}
                 onChange={handleChange}
@@ -367,6 +409,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
                 id="checkout-input-city"
                 type="text"
                 name="city"
+                disabled={isSending}
                 required
                 value={formData.city}
                 onChange={handleChange}
@@ -389,6 +432,7 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
               id="checkout-input-address"
               type="text"
               name="address"
+              disabled={isSending}
               required
               value={formData.address}
               onChange={handleChange}
@@ -417,12 +461,20 @@ export const CheckoutSection: React.FC<CheckoutSectionProps> = ({
             </div>
           </div>
 
+          {submissionError && (
+            <p role="alert" className="flex items-start gap-2 text-left text-sm text-red-400">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{submissionError}</span>
+            </p>
+          )}
+
           <button
             id="checkout-submit-btn"
             type="submit"
-            className="w-full py-4 px-6 bg-[#FFFFFF] text-[#000000] hover:bg-[#e4e4e7] text-base sm:text-lg font-black uppercase tracking-wider transition-colors cursor-pointer mt-6"
+            disabled={isSending}
+            className="w-full py-4 px-6 bg-[#FFFFFF] text-[#000000] hover:bg-[#e4e4e7] text-base sm:text-lg font-black uppercase tracking-wider transition-colors cursor-pointer mt-6 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Confirmer la commande
+            {isSending ? 'Envoi en cours...' : 'Confirmer la commande'}
           </button>
         </form>
 
