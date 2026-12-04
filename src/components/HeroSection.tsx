@@ -1,4 +1,5 @@
 import React from 'react';
+import chaghafLogo from '../assets/images/chaghaf-logo.png';
 
 interface HeroSectionProps {
   onScrollDown: () => void;
@@ -19,7 +20,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onScrollDown }) => {
         >
           <img
             id="hero-brand-logo-img"
-            src="/src/assets/images/chaghaf-logo.png"
+            src={chaghafLogo}
             alt="CHAGHAF Logo"
             className="w-64 md:w-80 lg:w-96 mx-auto object-contain select-none transition-transform duration-300 group-hover:scale-105"
           />
